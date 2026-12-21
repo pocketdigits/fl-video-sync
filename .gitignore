@@ -1,0 +1,10 @@
+build/
+build-*/
+.tools/
+JUCE/
+.DS_Store
+Promo/.build/
+Promo/*.mp4
+Promo/*.mov
+Promo/*.wav
+build-tests2/
