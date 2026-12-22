@@ -48,6 +48,13 @@ ganz unten „Trotzdem öffnen“* klicken und die .pkg erneut öffnen.
 
 Danach in FL Studio *Options → Manage plugins → Find plugins*.
 
+## Updates
+
+Ab Version 1.1.0 fragt das Plugin beim Öffnen höchstens einmal am Tag bei GitHub nach der neuesten
+Versionsnummer und zeigt bei einem Update einen Hinweis mit Download-Link. Es sendet keine Daten über
+dich und installiert nichts selbst. Abschalten: „Mehr …“ → *Bei neuen Versionen benachrichtigen*.
+Version 1.0.0 hat diese Funktion noch nicht.
+
 ## Bauen
 
 Voraussetzungen: CMake ≥ 3.22, macOS mit Xcode bzw. Windows mit Visual Studio 2022.

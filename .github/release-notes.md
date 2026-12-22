@@ -1,5 +1,7 @@
 Plugin für FL Studio: zeigt ein Video bildgenau synchron zur FL-Timeline.
 
+**Neu in 1.1.0:** Das Plugin zeigt einen Hinweis an, wenn eine neue Version verfügbar ist (abschaltbar unter „Mehr …“).
+
 **Mac** (macOS 11 oder neuer, Apple Silicon und Intel): `FL-Video-Sync-…-macOS.pkg` herunterladen und doppelklicken. Installiert VST3 und AU nach `/Library/Audio/Plug-Ins/`.
 Kommt die Meldung „kann nicht geöffnet werden, da der Entwickler nicht verifiziert ist“: *Systemeinstellungen → Datenschutz & Sicherheit → ganz unten „Trotzdem öffnen“* klicken und die .pkg erneut öffnen.
 

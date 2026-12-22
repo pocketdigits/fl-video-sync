@@ -6,6 +6,7 @@ namespace
     constexpr int rowHeight = 30;
     constexpr int barPadding = 8;
     constexpr int itemGap = 3;
+    constexpr int updateBannerHeight = 38;
 
     const juce::Colour background (0xff1c1d21);
     const juce::Colour panel (0xff26282e);
@@ -15,8 +16,15 @@ namespace
     class SettingsPanel final : public juce::Component
     {
     public:
-        explicit SettingsPanel (VideoSyncProcessor& p) : videoProcessor (p)
+        SettingsPanel (VideoSyncProcessor& p, bool checkForUpdates, std::function<void (bool)> onUpdatesToggled)
+            : videoProcessor (p)
         {
+            updateToggle.setToggleState (checkForUpdates, juce::dontSendNotification);
+            updateToggle.setTooltip (juce::String::fromUTF8 ("Fragt höchstens einmal am Tag bei GitHub nach der neuesten Version. "
+                                     "Es werden keine Daten über dich gesendet und nichts automatisch installiert."));
+            updateToggle.onClick = [this, onUpdatesToggled] { onUpdatesToggled (updateToggle.getToggleState()); };
+            addAndMakeVisible (updateToggle);
+
             gainSlider.setRange (-60.0, 12.0, 0.5);
             gainSlider.setTextValueSuffix (" dB");
             gainSlider.setValue (videoProcessor.getVideoAudioGainDb(), juce::dontSendNotification);
@@ -42,6 +50,7 @@ namespace
 
             const auto info = videoProcessor.getFrameProvider().getInfo();
             juce::String text;
+            text << "FL Video Sync " << JucePlugin_VersionString << "\n";
 
             if (info.loaded)
                 text << info.file.getFileName() << "\n"
@@ -54,7 +63,7 @@ namespace
             infoLabel.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.6f));
             infoLabel.setJustificationType (juce::Justification::topLeft);
 
-            setSize (380, 150);
+            setSize (380, 200);
         }
 
         void resized() override
@@ -71,12 +80,16 @@ namespace
             trimSlider.setBounds (row);
             area.removeFromTop (10);
 
+            updateToggle.setBounds (area.removeFromTop (26));
+            area.removeFromTop (6);
+
             infoLabel.setBounds (area);
         }
 
     private:
         VideoSyncProcessor& videoProcessor;
         juce::Slider gainSlider, trimSlider;
+        juce::ToggleButton updateToggle { "Bei neuen Versionen benachrichtigen" };
         juce::Label gainLabel { {}, "Videoton" }, trimLabel { {}, "Bild-Feinabgleich" }, infoLabel;
     };
 }
@@ -194,6 +207,16 @@ VideoSyncEditor::VideoSyncEditor (VideoSyncProcessor& p)
                                 (juce::Component*) &moreButton })
         addAndMakeVisible (c);
 
+    updateLabel.setColour (juce::Label::textColourId, juce::Colours::white);
+    updateButton.setColour (juce::TextButton::buttonColourId, background);
+    updateDismiss.setColour (juce::TextButton::buttonColourId, accent.darker (0.6f));
+    updateButton.onClick = [] { UpdateChecker::getDownloadPage().launchInDefaultBrowser(); };
+    updateDismiss.setTooltip (juce::String::fromUTF8 ("Hinweis für diese Version ausblenden"));
+    updateDismiss.onClick = [this] { updates.dismissBanner(); };
+    addChildComponent (updateLabel);
+    addChildComponent (updateButton);
+    addChildComponent (updateDismiss);
+
     setResizable (true, true);
     setResizeLimits (560, 380, 4000, 3000);
 
@@ -201,6 +224,11 @@ VideoSyncEditor::VideoSyncEditor (VideoSyncProcessor& p)
     setSize (juce::jlimit (560, 4000, size.x), juce::jlimit (380, 3000, size.y));
 
     refreshControls();
+
+    updates.onChange = [this] { refreshUpdateBanner(); };
+    refreshUpdateBanner();
+    updates.checkIfDue();
+
     startTimerHz (15);
 }
 
@@ -213,6 +241,12 @@ VideoSyncEditor::~VideoSyncEditor()
 void VideoSyncEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background);
+
+    if (updateLabel.isVisible())
+    {
+        g.setColour (accent.darker (0.6f));
+        g.fillRect (getLocalBounds().removeFromTop (updateBannerHeight));
+    }
 }
 
 namespace
@@ -252,6 +286,16 @@ void VideoSyncEditor::resized()
     };
 
     auto area = getLocalBounds();
+
+    if (updateLabel.isVisible())
+    {
+        auto banner = area.removeFromTop (updateBannerHeight).reduced (barPadding, 5);
+        updateDismiss.setBounds (banner.removeFromRight (96));
+        banner.removeFromRight (6);
+        updateButton.setBounds (banner.removeFromRight (120));
+        updateLabel.setBounds (banner);
+    }
+
     const auto barWidthArea = area.reduced (barPadding, 0);
     const int barHeight = layoutBar (items, barWidthArea.withY (0)) + 2 * barPadding - 2 * itemGap;
 
@@ -348,6 +392,25 @@ void VideoSyncEditor::applySizePreset (int id)
 
 void VideoSyncEditor::showMoreSettings()
 {
-    juce::CallOutBox::launchAsynchronously (std::make_unique<SettingsPanel> (videoProcessor),
+    juce::CallOutBox::launchAsynchronously (std::make_unique<SettingsPanel> (videoProcessor, updates.isEnabled(),
+                                                [safeThis = juce::Component::SafePointer<VideoSyncEditor> (this)] (bool on)
+                                                {
+                                                    if (safeThis != nullptr)
+                                                        safeThis->updates.setEnabled (on);
+                                                }),
                                             moreButton.getScreenBounds(), nullptr);
+}
+
+void VideoSyncEditor::refreshUpdateBanner()
+{
+    const bool show = updates.shouldShowBanner();
+    updateLabel.setText (juce::String::fromUTF8 ("Neue Version ") + updates.getLatestVersion()
+                             + juce::String::fromUTF8 (" verfügbar (installiert: ") + JucePlugin_VersionString + ")",
+                         juce::dontSendNotification);
+
+    for (juce::Component* c : { (juce::Component*) &updateLabel, (juce::Component*) &updateButton, (juce::Component*) &updateDismiss })
+        c->setVisible (show);
+
+    resized();
+    repaint();
 }

@@ -8,7 +8,7 @@ endif()
 # Windows: Laufzeitbibliothek statisch einbinden, damit keine VC++-Redistributable nötig ist.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(FLVideoSync VERSION 1.0.0 LANGUAGES C CXX)
+project(FLVideoSync VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,7 +52,8 @@ target_sources(FLVideoSync PRIVATE
     Source/PluginEditor.cpp
     Source/VideoView.cpp
     Source/FrameProvider.cpp
-    Source/VideoAudio.cpp)
+    Source/VideoAudio.cpp
+    Source/UpdateChecker.cpp)
 
 if(APPLE)
     target_sources(FLVideoSync PRIVATE Source/VideoDecoder_mac.mm)
@@ -98,9 +99,11 @@ if(FLVS_BUILD_TESTS AND APPLE)
         Source/VideoView.cpp
         Source/FrameProvider.cpp
         Source/VideoAudio.cpp
+        Source/UpdateChecker.cpp
         Source/VideoDecoder_mac.mm)
     target_compile_definitions(SyncTests PRIVATE
         JucePlugin_Name="FL Video Sync"
+        JucePlugin_VersionString="${PROJECT_VERSION}"
         JUCE_MODAL_LOOPS_PERMITTED=1
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0)

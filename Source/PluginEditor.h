@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "UpdateChecker.h"
 #include "VideoView.h"
 
 class PlayPauseButton final : public juce::Button
@@ -33,6 +34,7 @@ private:
     void nudgeOffset (int frames);
     void applySizePreset (int id);
     void showMoreSettings();
+    void refreshUpdateBanner();
 
     VideoSyncProcessor& videoProcessor;
     juce::LookAndFeel_V4 lookAndFeel;
@@ -49,6 +51,10 @@ private:
     juce::ComboBox sizeBox;
     juce::TextButton windowButton { "Eigenes Fenster" };
     juce::TextButton moreButton { juce::String::fromUTF8 ("Mehr …") };
+
+    UpdateChecker updates;
+    juce::Label updateLabel;
+    juce::TextButton updateButton { "Herunterladen" }, updateDismiss { "Ausblenden" };
 
     juce::TooltipWindow tooltips { this, 600 };
     std::unique_ptr<juce::FileChooser> fileChooser;
